@@ -1,0 +1,43 @@
+Custom Boot Launcher (BOOTMENU.COM) replacing CD-ROM OEMSETUP.EXE
+      • Windows ME's boot floppy (OEMSETUP.EXE) requires a CD-ROM (MSCDEX)
+      and refuses floppy installs. Replaced with a tiny RAM-resident 16-bit
+      launcher (BOOTMENU.COM) that presents a boot menu (Start Setup from
+      Floppy vs. DOS prompt with FDISK/FORMAT), prompts to insert Disk 1, and
+      chains A:\SETUP.EXE.
+  2. Real-Mode DMF Disk Driver (DMF13.COM) for 21-Sector Tracks in Phase 1
+      • SeaBIOS (used by QEMU and UTM) hardcodes 1.44 MB floppy geometry to
+      18 sectors/track in INT 13h, causing DOS/Mini-Windows to reject Disk 2+
+      in DMF format (21 sectors/track).
+      • Added a custom 16-bit DOS INT 13h TSR (DMF13.COM, loaded by DMF/boot.
+      ima) that passes sectors 1–18 straight to BIOS and reads sectors 19–21
+      directly via the NEC µPD765 FDC (0x3F2–0x3F7) + ISA DMA Channel 2.
+      • After Reboot 1 (Phase 2), Windows ME's built-in 32-bit HSFLOP.PDR
+      reads DMF floppies natively (verified on bios.vxd, update.sys,
+      streamci.dll, ksproxy.ax, vfwwdm32.dll, nabtsfec.sys, regenv32.exe,
+      mspclock.sys, etc.).
+  3. Eliminating the w9xsetup.bin / Loose-File (=0) Missing-Disk Error
+      • On CD-ROM, LAYOUT.INF lists loose files (w9xsetup.bin, CATALOG.CAB,
+      suback.bin, setup.txt, etc.) with CAB #0 (meaning "uncompressed in the
+      source root"). On floppies, Setup prompts for an unlabeled Disk 0 and
+      cannot find w9xsetup.bin even on A:\.
+      • Packed all loose/oversized installer files into a new MSZIP-
+      compressed CAT4.CAB (and placed WIN_OL.CAB + MINI.CAB into the final  
+      WIN_ folder) so zero =0 entries remain across LAYOUT.INF, LAYOUT1.INF,
+      and LAYOUT2.INF.
+  4. Lossless LZX:21 CAB Chain Re-Slicing (BASE, NET, DRIVER, WIN_)
+      • Windows ME's CABs use LZX:21 compression and exceed floppy capacity.
+      The builder parses the original CAB chains without 
+      decompressing/recompressing and re-slices their folders into floppy-
+      sized chained CABs (106 total CABs for Regular 1.44 MB; 91 total CABs
+      for DMF 1.68 MB), respecting 16-bit SETUPX.DLL's <64 KB INF size limit.
+  5. INF Rewriting & PRECOPY Folder-2 Overrides
+      • Rewrote LAYOUT.INF, LAYOUT1.INF, LAYOUT2.INF, SETUPC.INF, PREDRV.INF,
+      COPY.INF, and COPY1.INF with exact per-disk SourceDisksNames and 
+      SourceDisksFiles CAB numbers, and placed updated PREDRV.INF/COPY.
+      INF/COPY1.INF in PRECOPY Folder 2 so they override the originals 
+      cleanly.
+  6. SUWIN.EXE Binary Patches (2 CD-ROM Assumptions Bypassed)
+      • Offset 0x1A952: Bypassed the CD-ROM preflight check that expects all
+      CABs to exist simultaneously on one drive before file copy begins.
+      • Offset 0x3528E: Bypassed C:\WINDOWS\OPTIONS\INSTALL full-CD caching
+      (which otherwise forces extra full-set disk passes).
