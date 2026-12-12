@@ -17,5 +17,7 @@ there are 3 options for the diskettes
 If Windows ME freezes on a DMF between phase 2 and the final boot just restart the computer.
 or on the splash screen.
 
+https://archive.org/details/windows-me-floppy
+
 (Note this was built with Google's antigravity, however no one in their right mind would ever want to do this much less test it.)
 (Antigravity has tested it with my eyes watching, it has ran 4 tests (DMF typical & everything, and 1.44 typical & everything) all 4 succeeded with proof
